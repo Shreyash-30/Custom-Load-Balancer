@@ -1,11 +1,23 @@
 import * as http from "node:http";
 
 export const server8081 = http.createServer((req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, PATCH, DELETE");
+  res.setHeader("Access-Control-Allow-Headers", "X-Requested-With,content-type");
+  
+  if (req.method === "OPTIONS") {
+    res.writeHead(200);
+    res.end();
+    return;
+  }
+
   req.on("error", (err) => console.error(err));
   res.on("error", (err) => console.error(err));
   console.log("Server 8081 received a request!");
+  
+  res.setHeader("Content-Type", "application/json");
   res.statusCode = 200;
-  res.end("Hello World!");
+  res.end(JSON.stringify({ server: 8081, message: "Hello from Server 8081!" }));
 });
 server8081.on("error", (err) => console.error(err));
-server8081.listen(8081, () => console.log("Server 8081 is listening!"));
+

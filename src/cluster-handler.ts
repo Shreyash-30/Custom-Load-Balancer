@@ -5,6 +5,9 @@ import { availableParallelism } from "node:os";
 import { logger } from "./logger";
 import { HealthCheck } from "./health-check";
 import { WorkerMessage } from "./worker-message";
+import { BACKEND_URL_LIST } from "./constants";
+import { fork as forkProcess } from "node:child_process";
+import path from "node:path";
 
 const numCPUs = availableParallelism();
 
@@ -32,7 +35,23 @@ export class Cluster {
   start() {
     if (cluster.isPrimary) {
       for (let i = 0; i < numCPUs; i++) {
-        this.workers.push(cluster.fork());
+        const worker = cluster.fork();
+        worker.on("message", (msg: WorkerMessage) => {
+          if (msg.message === "add-server") {
+            const port = msg.payload as number;
+            const url = `http://localhost:${port}`;
+            if (!BACKEND_URL_LIST.includes(url)) {
+              BACKEND_URL_LIST.push(url);
+              // Start the server process using ts-node
+              const serverProcess = forkProcess(path.join(__dirname, "server/dynamic-server.ts"), [port.toString()], {
+                execArgv: ["-r", "ts-node/register"],
+              });
+              serverProcess.on("error", (err) => logger.debug(`Dynamic server error: ${err}`));
+              logger.debug(`Spawned new dynamic server on port ${port}`);
+            }
+          }
+        });
+        this.workers.push(worker);
       }
       cluster.on("exit", () => {
         cluster.fork();

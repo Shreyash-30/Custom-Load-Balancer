@@ -6,13 +6,14 @@
   "devDependencies": {
     "@types/node": "^20.8.2",
     "prettier": "^3.0.3",
+    "ts-node": "^10.9.2",
     "typescript": "^5.2.2"
   },
   "description": "Load balancer in NodeJS",
   "license": "ISC",
   "scripts": {
-    "dev": "bunx ts-node src/index.ts",
-    "servers": "bunx ts-node src/server/index.ts",
+    "dev": "npx ts-node src/index.ts",
+    "servers": "npx ts-node src/server/index.ts",
     "build": "tsc"
   },
   "dependencies": {

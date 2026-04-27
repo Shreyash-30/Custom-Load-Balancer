@@ -29,6 +29,10 @@ export class HttpForwardHandler {
     incomingMessage: IncomingMessage,
     serverResponse: ServerResponse,
   ) {
+    serverResponse.writeHead(
+      incomingMessage.statusCode || 200,
+      incomingMessage.headers
+    );
     incomingMessage.on("data", (chunk) => {
       serverResponse.write(chunk);
     });
@@ -53,6 +57,36 @@ export class HttpForwardHandler {
 
   public handle(serverRequest: IncomingMessage, response: ServerResponse) {
     this.validateIncomingURL(serverRequest.url);
+
+    if (serverRequest.method === "OPTIONS" && serverRequest.url === "/admin/add-server") {
+      response.writeHead(204, {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type"
+      });
+      response.end();
+      return;
+    }
+
+    if (serverRequest.method === "POST" && serverRequest.url === "/admin/add-server") {
+      let body = "";
+      serverRequest.on("data", chunk => { body += chunk.toString(); });
+      serverRequest.on("end", () => {
+        try {
+          const { port } = JSON.parse(body);
+          if (process.send) {
+            process.send({ message: "add-server", payload: port });
+          }
+          response.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+          response.end(JSON.stringify({ success: true, port }));
+        } catch(e) {
+          response.writeHead(400, { "Access-Control-Allow-Origin": "*" });
+          response.end("Bad Request");
+        }
+      });
+      return;
+    }
+
     const url = new URL(serverRequest.url, this.serverURL);
     const options = {
       method: serverRequest.method,
